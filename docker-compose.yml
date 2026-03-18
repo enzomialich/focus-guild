@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: focus_guild_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  datadog-agent:
+    image: gcr.io/datadoghq/agent:7
+    hostname: focus-guild-dev
+    environment:
+      DD_API_KEY: ${DD_API_KEY}
+      DD_HOSTNAME: focus-guild-dev
+      DD_SITE: datadoghq.com
+      DD_APM_ENABLED: "true"
+      DD_OTLP_CONFIG_RECEIVER_PROTOCOLS_HTTP_ENDPOINT: "0.0.0.0:4318"
+      DD_APM_NON_LOCAL_TRAFFIC: "true"
+      DD_LOGS_ENABLED: "true"
+      DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    ports:
+      - "4318:4318"
+  app:
+    build:
+      context: .
+      target: dev
+    labels:
+      com.datadoghq.ad.logs: '[{"source":"elixir","service":"focus_guild"}]'
+    command: >
+      sh -c "mix deps.get &&
+             mix ecto.create &&
+             mix ecto.migrate &&
+             mix assets.setup &&
+             mix phx.server"
+    volumes:
+      - .:/app
+      - deps:/app/deps
+      - build:/app/_build
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      datadog-agent:
+        condition: service_started
+    environment:
+      DB_HOST: db
+      MIX_ENV: dev
+      OTEL_SERVICE_NAME: focus_guild
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://datadog-agent:4318"
+
+volumes:
+  pgdata:
+  deps:
+  build:

@@ -1,0 +1,176 @@
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
+
+/* ==========================================================================
+   THEME DEFINITIONS
+   Zinc palette + white are CSS variables — every bg-zinc-*, text-zinc-*,
+   border-zinc-*, text-white etc. in the whole app adapts automatically.
+   ========================================================================== */
+
+:root, html[data-theme="dark"] {
+  --zinc-50:  250 250 250;
+  --zinc-100: 244 244 245;
+  --zinc-200: 228 228 231;
+  --zinc-300: 212 212 216;
+  --zinc-400: 161 161 170;
+  --zinc-500: 113 113 122;
+  --zinc-600: 82 82 91;
+  --zinc-700: 63 63 70;
+  --zinc-800: 39 39 42;
+  --zinc-900: 24 24 27;
+  --zinc-950: 9 9 11;
+  --color-white: 255 255 255;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --zinc-900: 248 250 252;
+  --zinc-800: 241 245 249;
+  --zinc-700: 226 232 240;
+  --zinc-600: 203 213 225;
+  --zinc-500: 148 163 184;
+  --zinc-400: 100 116 139;
+  --zinc-300: 71 85 105;
+  --zinc-200: 51 65 85;
+  --zinc-100: 30 41 59;
+  --zinc-50:  15 23 42;
+  --zinc-950: 248 250 252;
+  --color-white: 15 23 42;
+  color-scheme: light;
+}
+
+html[data-theme="colorful"] {
+  --zinc-900: 13 8 31;
+  --zinc-800: 30 16 51;
+  --zinc-700: 58 31 96;
+  --zinc-600: 88 45 135;
+  --zinc-500: 139 92 246;
+  --zinc-400: 167 139 250;
+  --zinc-300: 196 181 253;
+  --zinc-200: 221 214 254;
+  --zinc-100: 237 233 254;
+  --zinc-50:  245 243 255;
+  --zinc-950: 7 4 18;
+  --color-white: 250 245 255;
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   LIGHT THEME OVERRIDES
+   ========================================================================== */
+
+/* Reset --color-white to real white inside accent-colored containers
+   so button text / icons stay white on colored backgrounds. */
+html[data-theme="light"] .bg-indigo-600,
+html[data-theme="light"] .bg-indigo-500,
+html[data-theme="light"] .bg-amber-600,
+html[data-theme="light"] .bg-amber-500 {
+  --color-white: 255 255 255;
+}
+
+/* Modal overlay stays dark on light backgrounds */
+html[data-theme="light"] [aria-hidden="true"].fixed.inset-0 {
+  background-color: rgba(0, 0, 0, 0.4);
+}
+
+/* Modal shadow needs to stay visible on light backgrounds */
+html[data-theme="light"] .shadow-zinc-900\/50 {
+  --tw-shadow-color: rgba(0, 0, 0, 0.08);
+}
+
+/* ==========================================================================
+   COLORFUL THEME EXTRAS
+   ========================================================================== */
+
+html[data-theme="colorful"] body {
+  background-image: radial-gradient(
+    ellipse at top,
+    rgba(139, 92, 246, 0.15),
+    transparent 50%
+  );
+}
+
+html[data-theme="colorful"] header {
+  border-bottom-color: transparent;
+  position: relative;
+}
+
+html[data-theme="colorful"] header::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(168, 85, 247, 0.5),
+    rgba(236, 72, 153, 0.5),
+    rgba(168, 85, 247, 0.5),
+    transparent
+  );
+}
+
+/* ==========================================================================
+   THEME TOGGLE ICONS
+   ========================================================================== */
+
+.theme-icon { display: none; }
+html[data-theme="dark"]     .theme-icon-dark     { display: block; }
+html[data-theme="light"]    .theme-icon-light    { display: block; }
+html[data-theme="colorful"] .theme-icon-colorful { display: block; }
+
+/* Smooth transition when cycling themes */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.3s ease,
+              color 0.3s ease,
+              border-color 0.3s ease,
+              box-shadow 0.3s ease !important;
+  transition-delay: 0s !important;
+}
+
+/* ==========================================================================
+   BASE / COMPONENTS / MISC
+   ========================================================================== */
+
+@layer base {
+  body {
+    @apply bg-zinc-900 text-zinc-100;
+  }
+}
+
+@layer components {
+  .phx-click-loading {
+    @apply opacity-50 pointer-events-none;
+  }
+
+  .phx-submit-loading .phx-submit-loading\:opacity-75 {
+    @apply opacity-75;
+  }
+
+  .phx-no-feedback.phx-no-feedback .phx-no-feedback\:hidden {
+    @apply hidden;
+  }
+}
+
+[data-phx-main] {
+  min-height: 100vh;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+.fade-in  { animation: fade-in 0.2s ease-out; }
+.fade-out { animation: fade-out 0.15s ease-in; }
