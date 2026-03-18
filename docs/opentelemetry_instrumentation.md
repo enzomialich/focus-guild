@@ -155,6 +155,66 @@ end
 4. `OpentelemetryEcto.setup([:focus_guild, :repo])` — o argumento é o telemetry prefix do Repo.
    Ecto emite events como `[:focus_guild, :repo, :query]`; esse prefix precisa coincidir.
 
+### Entendendo os parâmetros de cada `.setup`
+
+#### `OpentelemetryBandit.setup()` — sem parâmetros
+
+Não precisa de nenhum argumento. O Bandit é o servidor HTTP da aplicação e só existe uma
+instância dele rodando. A lib já sabe exatamente onde se inscrever.
+
+---
+
+#### `OpentelemetryPhoenix.setup(adapter: :bandit)`
+
+O Phoenix suporta dois servidores HTTP diferentes: **Cowboy** (o tradicional, padrão histórico)
+e **Bandit** (o mais novo, que este projeto usa — ver `mix.exs` linha 45).
+
+O problema: cada servidor emite eventos de telemetria com **nomes diferentes internamente**.
+O parâmetro `adapter: :bandit` diz à lib:
+
+> "Escuta os eventos do Bandit, não do Cowboy."
+
+Sem esse parâmetro, o padrão é `:cowboy`. Como o app usa Bandit, os eventos nunca
+corresponderiam e nenhum span do Phoenix seria criado — sem erros visíveis, simplesmente
+nada apareceria nos traces.
+
+Em Elixir, `adapter: :bandit` é uma **keyword** — pares de chave e valor onde a chave começa
+com `:`. É equivalente a um named argument em outras linguagens.
+
+---
+
+#### `OpentelemetryEcto.setup([:focus_guild, :repo])`
+
+**O que é um Repo?** É o módulo responsável por toda comunicação com o banco de dados.
+Cada operação (`Repo.insert`, `Repo.all`, `Repo.delete`) passa por ele, que por baixo
+mantém um pool de conexões com o PostgreSQL.
+
+O argumento `[:focus_guild, :repo]` é o **prefixo dos eventos de telemetria** que o seu Repo
+emite. O Ecto gera eventos com o formato:
+
+```
+[:focus_guild, :repo, :query]  ← evento emitido a cada query SQL
+```
+
+Esse prefixo é derivado automaticamente do nome do módulo do Repo:
+
+| Módulo do Repo          | Prefixo para o setup                  |
+|-------------------------|---------------------------------------|
+| `FocusGuild.Repo`       | `[:focus_guild, :repo]`               |
+| `MinhaApp.Repo`         | `[:minha_app, :repo]`                 |
+| `MinhaApp.RepoReadOnly` | `[:minha_app, :repo_read_only]`       |
+
+A regra é: cada parte do nome do módulo vira um átomo em snake_case dentro da lista.
+
+**Por que isso é necessário?** Permite instrumentar múltiplos Repos independentemente.
+Se você tiver um banco principal e uma réplica de leitura, pode escolher quais instrumentar:
+
+```elixir
+# Instrumenta os dois Repos separadamente
+OpentelemetryEcto.setup([:minha_app, :repo])
+OpentelemetryEcto.setup([:minha_app, :repo_read_only])
+```
+
 ### O que cada instrumentação automática gera
 
 | Lib                     | Span name                  | Atributos automáticos                                         |
